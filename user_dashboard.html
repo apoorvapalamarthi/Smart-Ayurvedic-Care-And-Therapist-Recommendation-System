@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User Dashboard – AyurCare</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    /* ── Tab Navigation ── */
+    .tab-nav {
+      display: flex; flex-wrap: wrap; gap: 0.4rem;
+      margin-bottom: 1.25rem;
+    }
+    .tab-btn {
+      padding: 0.5rem 1.1rem;
+      background: #e8f5ec; border: 1.5px solid #52b788;
+      border-radius: 6px; cursor: pointer; font-size: 0.88rem;
+      font-weight: 600; color: #2d6a4f; transition: all 0.2s;
+    }
+    .tab-btn.active, .tab-btn:hover {
+      background: #2d6a4f; color: #fff; border-color: #2d6a4f;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Recommendation result card ── */
+    .result-card {
+      border-left: 4px solid #52b788; background: #f0faf4;
+    }
+    .result-card p { margin: 0.4rem 0; }
+
+    /* ── Health history card ── */
+    .history-card {
+      border-left: 4px solid #74c69d; background: #f8fffe;
+      padding: 1rem 1.25rem; border-radius: 8px; margin-bottom: 0.75rem;
+    }
+    .history-card h4 { color: #2d6a4f; margin-bottom: 0.4rem; font-size: 0.95rem; }
+    .history-card p  { font-size: 0.85rem; margin: 0.2rem 0; color: #444; }
+    .history-card .hc-row { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+    .history-card .hc-item { flex: 1; min-width: 140px; }
+    .history-card .hc-label { font-size: 0.75rem; font-weight: 700;
+      text-transform: uppercase; color: #888; letter-spacing: 0.4px; }
+    .history-card .hc-value { font-size: 0.9rem; color: #2d3a2e; margin-top: 0.15rem; }
+
+    /* ── Status badges ── */
+    .badge-pending   { background:#fff3cd; color:#856404; }
+    .badge-confirmed { background:#d1ecf1; color:#0c5460; }
+    .badge-completed { background:#d4edda; color:#155724; }
+
+    /* ── Welcome banner ── */
+    .welcome-banner {
+      background: linear-gradient(135deg,#2d6a4f,#52b788);
+      color:#fff; border-radius:10px; padding:1.25rem 1.5rem;
+      margin-bottom:1.25rem; display:flex; align-items:center;
+      justify-content:space-between; flex-wrap:wrap; gap:0.75rem;
+    }
+    .welcome-banner h3 { font-size:1.2rem; margin:0; }
+    .welcome-banner p  { font-size:0.88rem; opacity:0.9; margin:0.2rem 0 0; }
+    .welcome-stats { display:flex; gap:1rem; flex-wrap:wrap; }
+    .w-stat { text-align:center; }
+    .w-stat span { display:block; font-size:1.5rem; font-weight:700; }
+    .w-stat small { font-size:0.78rem; opacity:0.85; }
+
+    .section-label {
+      font-size:0.78rem; font-weight:700; text-transform:uppercase;
+      letter-spacing:0.5px; color:#52b788; margin-bottom:0.5rem;
+    }
+    .info-note {
+      font-size:0.83rem; color:#666; background:#f4faf6;
+      border:1px solid #c8e6c9; border-radius:6px;
+      padding:0.5rem 0.75rem; margin-top:0.5rem;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── NAVBAR ── -->
+<nav class="navbar">
+  <span class="logo">🌿 AyurCare</span>
+  <div>
+    <select id="langSwitch" onchange="switchLang(this.value)">
+      <option value="en">English</option>
+      <option value="hi">हिंदी</option>
+      <option value="te">తెలుగు</option>
+    </select>
+    <span>Welcome, {{ session.name }}</span>
+    <a href="/logout" class="btn btn-outline">Logout</a>
+  </div>
+</nav>
+
+<div class="dashboard">
+
+  <!-- ── WELCOME BANNER ── -->
+  <div class="welcome-banner">
+    <div>
+      <h3>👋 Hello, {{ session.name }}!</h3>
+      <p>Your personal Ayurvedic health dashboard</p>
+    </div>
+    <div class="welcome-stats">
+      <div class="w-stat">
+        <span>{{ appointments | length }}</span>
+        <small>Appointments</small>
+      </div>
+      <div class="w-stat">
+        <span>{{ appointments | selectattr('status','equalto','Approved') | list | length }}</span>
+        <small>Approved</small>
+      </div>
+      <div class="w-stat">
+        <span>{{ appointments | selectattr('status','equalto','Completed') | list | length }}</span>
+        <small>Completed</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FLASH MESSAGES ── -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <p class="flash {{ cat }}">{{ msg }}</p>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- ── TAB NAVIGATION ── -->
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="showTab('tab-symptom', this)">🩺 Symptom Checker</button>
+    <button class="tab-btn" onclick="showTab('tab-book', this)">📅 Book Appointment</button>
+    <button class="tab-btn" onclick="showTab('tab-appointments', this)">📋 My Appointments</button>
+    <button class="tab-btn" onclick="showTab('tab-history', this)">🏥 Health History</button>
+    <button class="tab-btn" onclick="showTab('tab-chatbot', this)">🤖 AyurBot</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       TAB 1 — SYMPTOM CHECKER + RECOMMENDATION
+  ══════════════════════════════════════════ -->
+  <div id="tab-symptom" class="tab-panel active">
+    <div class="card">
+      <p class="section-label" data-key="symptom_check">Symptom Checker</p>
+      <form method="POST">
+        <div class="form-row">
+          <div>
+            <label data-key="symptom_label">Symptom</label>
+            <input type="text" name="symptom"
+                   placeholder="e.g. back pain, stress, knee pain"
+                   value="{{ result.symptom if result else '' }}" required>
+          </div>
+          <div>
+            <label data-key="body_part_label">Body Part</label>
+            <select name="body_part">
+              <option value="head">Head</option>
+              <option value="neck">Neck</option>
+              <option value="back">Back</option>
+              <option value="hand">Hand</option>
+              <option value="knee">Knee</option>
+              <option value="joints">Joints</option>
+              <option value="stomach">Stomach</option>
+              <option value="skin">Skin</option>
+              <option value="mind">Mind</option>
+            </select>
+          </div>
+          <div>
+            <label data-key="pain_level_label">Pain Level</label>
+            <select name="pain_level">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn" data-key="get_recommendation">
+          🔍 Get Recommendation
+        </button>
+      </form>
+    </div>
+
+    {% if result %}
+    <div class="card result-card">
+      <p class="section-label" data-key="recommendation_result">Recommendation Result</p>
+      <div class="form-row" style="gap:1.5rem; margin-top:0.5rem;">
+        <div>
+          <div class="section-label">🩺 Recommended Doctor</div>
+          <div style="font-size:1rem; font-weight:600; color:#2d3a2e;">
+            {{ result.recommended_doctor }}
+          </div>
+        </div>
+        <div>
+          <div class="section-label">💆 Recommended Therapist</div>
+          <div style="font-size:1rem; font-weight:600; color:#2d3a2e;">
+            {{ result.recommended_therapist }}
+          </div>
+        </div>
+        <div>
+          <div class="section-label">🌿 Suggested Therapy</div>
+          <div style="font-size:1rem; font-weight:600; color:#2d3a2e;">
+            {{ result.recommended_therapy }}
+          </div>
+        </div>
+      </div>
+      <div class="info-note" style="margin-top:1rem;">
+        💡 Based on your symptom, we recommend booking an appointment with the doctor above.
+        <a href="#" onclick="showTab('tab-book', document.querySelectorAll('.tab-btn')[1]); return false;">
+          Book now →
+        </a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       TAB 2 — BOOK APPOINTMENT
+       Patient fills form + selects doctor by name.
+       Doctor then approves with a date/time slot.
+  ══════════════════════════════════════════ -->
+  <div id="tab-book" class="tab-panel">
+    <div class="card">
+      <p class="section-label" data-key="book_appointment">Book an Appointment</p>
+
+      <form method="POST" action="/book_appointment">
+        <div class="form-row">
+          <div>
+            <label>Patient Name</label>
+            <input type="text" name="patient_name"
+                   value="{{ session.name }}" required>
+          </div>
+          <div>
+            <label>Symptom / Health Problem</label>
+            <input type="text" name="symptom"
+                   value="{{ result.symptom if result else '' }}"
+                   placeholder="Describe your health problem" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div>
+            <label>Phone Number</label>
+            <input type="text" name="phone_number"
+                   placeholder="10-digit number" required>
+          </div>
+          <div>
+            <label>Address</label>
+            <input type="text" name="address"
+                   placeholder="Your full address" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div style="flex:1">
+            <label>Select Doctor</label>
+            <select name="doctor_name" required>
+              <option value="">— Choose a doctor —</option>
+              {% for d in doctors %}
+              <option value="{{ d.name }}"
+                {% if result and result.recommended_doctor
+                   and result.recommended_doctor in d.name %}
+                  selected
+                {% endif %}>
+                {{ d.name }}
+                {% if d.specialization %} – {{ d.specialization }}{% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="info-note" style="margin-top:0.75rem">
+          ℹ️ After submitting, the doctor will review your request and
+          assign an <strong>appointment date and time</strong>.
+          You will see the confirmed slot in your
+          <strong>My Appointments</strong> tab.
+        </div>
+
+        <button type="submit" class="btn" style="margin-top:1rem"
+                data-key="submit_appointment">
+          📨 Submit Appointment Request
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TAB 3 — MY APPOINTMENTS -->
+  <div id="tab-appointments" class="tab-panel">
+    <div class="card">
+      <p class="section-label" data-key="appointment_history">My Appointments</p>
+      {% if appointments %}
+        {% for a in appointments %}
+        {% if a.status == 'Approved' %}{% set bg = '#f0faf4' %}
+        {% elif a.status == 'Therapy Recommended' %}{% set bg = '#f3e8ff' %}
+        {% elif a.status == 'In Therapy' %}{% set bg = '#fff3e0' %}
+        {% elif a.status == 'Completed' %}{% set bg = '#e8f5e9' %}
+        {% elif a.status == 'Rejected' %}{% set bg = '#fdecea' %}
+        {% else %}{% set bg = '#fffdf0' %}{% endif %}
+        <div style="border:1.5px solid #c8e6c9;border-radius:10px;
+                    padding:1rem 1.25rem;margin-bottom:1rem;background:{{ bg }}">
+
+          <!-- Header: doctor + status -->
+          <div style="display:flex;justify-content:space-between;
+                      align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem;">
+            <div>
+              <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;
+                           color:#888;">Doctor</span><br>
+              <strong>{{ a.doctor_name or '—' }}</strong>
+            </div>
+            {% if a.status == 'Pending' %}{% set bc = '#fff3cd' %}{% set tc = '#856404' %}
+            {% elif a.status == 'Approved' %}{% set bc = '#d1ecf1' %}{% set tc = '#0c5460' %}
+            {% elif a.status == 'Therapy Recommended' %}{% set bc = '#e8d5f5' %}{% set tc = '#6a1b9a' %}
+            {% elif a.status == 'In Therapy' %}{% set bc = '#fff3e0' %}{% set tc = '#e65100' %}
+            {% elif a.status == 'Completed' %}{% set bc = '#d4edda' %}{% set tc = '#155724' %}
+            {% elif a.status == 'Rejected' %}{% set bc = '#f8d7da' %}{% set tc = '#721c24' %}
+            {% else %}{% set bc = '#e0e0e0' %}{% set tc = '#333' %}{% endif %}
+            <span style="padding:0.25rem 0.7rem;border-radius:20px;font-size:0.82rem;
+                         font-weight:600;background:{{ bc }};color:{{ tc }}">
+              {{ a.status }}
+            </span>
+          </div>
+
+          <!-- Symptom -->
+          <div style="margin-bottom:0.6rem;">
+            <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;
+                         color:#888;">Symptom</span><br>
+            <span style="font-size:0.9rem">{{ a.symptom }}</span>
+          </div>
+
+          <!-- Date + time (Approved and beyond) -->
+          {% if a.appointment_date and a.status not in ['Pending','Rejected'] %}
+          <div style="display:flex;gap:2rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+            <div>
+              <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;
+                           color:#888;">Appointment Date</span><br>
+              <strong style="color:#2d6a4f;font-size:1rem">{{ a.appointment_date }}</strong>
+            </div>
+            <div>
+              <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;
+                           color:#888;">Appointment Time</span><br>
+              <strong style="color:#2d6a4f;font-size:1rem">{{ a.appointment_time }}</strong>
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Consultation result card (Therapy Recommended / In Therapy / Completed) -->
+          {% if a.status in ['Therapy Recommended','In Therapy','Completed'] %}
+          <div style="background:#fff;border:1px solid #c8e6c9;border-radius:8px;
+                      padding:0.75rem 1rem;margin-bottom:0.75rem;">
+            <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;
+                        color:#52b788;margin-bottom:0.5rem;">Consultation Result</div>
+            <div style="display:flex;flex-wrap:wrap;gap:1rem;">
+              <div style="flex:1;min-width:120px;">
+                <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#888;">🩺 Diagnosis</div>
+                <div style="font-size:0.88rem;margin-top:0.1rem;">{{ a.diagnosis or '—' }}</div>
+              </div>
+              <div style="flex:1;min-width:120px;">
+                <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#888;">💊 Medicine</div>
+                <div style="font-size:0.88rem;margin-top:0.1rem;">{{ a.medicine or '—' }}</div>
+              </div>
+              <div style="flex:1;min-width:120px;">
+                <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#888;">💆 Therapist</div>
+                <div style="font-size:0.88rem;margin-top:0.1rem;font-weight:600;
+                            color:#6a1b9a;">{{ a.therapist_name or '—' }}</div>
+              </div>
+              <div style="flex:1;min-width:120px;">
+                <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#888;">🌿 Therapy</div>
+                <div style="font-size:0.88rem;margin-top:0.1rem;">{{ a.therapy_type or '—' }}</div>
+              </div>
+              {% if a.doctor_notes %}
+              <div style="flex:2;min-width:200px;">
+                <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#888;">📝 Doctor Notes</div>
+                <div style="font-size:0.88rem;margin-top:0.1rem;">{{ a.doctor_notes }}</div>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+
+          <!-- Contextual status message -->
+          {% if a.status == 'Pending' %}
+          <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:6px;
+                      padding:0.5rem 0.75rem;font-size:0.85rem;color:#7b5800;">
+            ⏳ Your appointment request is waiting for doctor approval.
+          </div>
+          {% elif a.status == 'Approved' %}
+          <div style="background:#e8f5e9;border:1px solid #a5d6a7;border-radius:6px;
+                      padding:0.5rem 0.75rem;font-size:0.85rem;color:#1b5e20;">
+            ✅ Your appointment is confirmed. Please meet the doctor on
+            <strong>{{ a.appointment_date }}</strong> at
+            <strong>{{ a.appointment_time }}</strong>.
+          </div>
+          {% elif a.status == 'Therapy Recommended' %}
+          <div style="background:#f3e8ff;border:1px solid #ce93d8;border-radius:6px;
+                      padding:0.5rem 0.75rem;font-size:0.85rem;color:#4a148c;">
+            📌 Doctor has recommended therapy. <strong>{{ a.therapist_name }}</strong>
+            will provide your <strong>{{ a.therapy_type }}</strong> session.
+          </div>
+          {% elif a.status == 'In Therapy' %}
+          <div style="background:#fff3e0;border:1px solid #ffcc80;border-radius:6px;
+                      padding:0.5rem 0.75rem;font-size:0.85rem;color:#e65100;">
+            ⚡ Your therapy session is currently in progress.
+          </div>
+          {% elif a.status == 'Completed' %}
+          <div style="background:#e8f5e9;border:1px solid #a5d6a7;border-radius:6px;
+                      padding:0.5rem 0.75rem;font-size:0.85rem;color:#1b5e20;">
+            🏁 Treatment completed. See <strong>Health History</strong> for full details.
+          </div>
+          {% elif a.status == 'Rejected' %}
+          <div style="background:#fdecea;border:1px solid #ef9a9a;border-radius:6px;
+                      padding:0.5rem 0.75rem;font-size:0.85rem;color:#b71c1c;">
+            ✗ Your appointment request was not accepted. Please submit a new request.
+          </div>
+          {% endif %}
+
+        </div>
+        {% endfor %}
+      {% else %}
+        <p style="color:#888;font-style:italic" data-key="no_appointments">
+          No appointments yet. Use the "Book Appointment" tab to get started.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- TAB 4 — HEALTH HISTORY -->
+  <div id="tab-history" class="tab-panel">
+    <div class="card">
+      <p class="section-label">Health History</p>
+      {% set history = appointments | selectattr('status','equalto','Completed') | list %}
+      {% if history %}
+        {% for a in history %}
+        <div class="history-card">
+          <h4>🗓️ {{ a.appointment_date }} at {{ a.appointment_time }}
+            &nbsp;·&nbsp; Dr. {{ a.doctor_name or '—' }}
+          </h4>
+          <div class="hc-row">
+            <div class="hc-item">
+              <div class="hc-label">Symptom</div>
+              <div class="hc-value">{{ a.symptom }}</div>
+            </div>
+            <div class="hc-item">
+              <div class="hc-label">🩺 Diagnosis</div>
+              <div class="hc-value">{{ a.diagnosis or '—' }}</div>
+            </div>
+            <div class="hc-item">
+              <div class="hc-label">💊 Medicine Prescribed</div>
+              <div class="hc-value">{{ a.medicine or '—' }}</div>
+            </div>
+            <div class="hc-item">
+              <div class="hc-label">💆 Therapist Assigned</div>
+              <div class="hc-value" style="color:#6a1b9a;font-weight:600">
+                {{ a.therapist_name or '—' }}
+              </div>
+            </div>
+            <div class="hc-item">
+              <div class="hc-label">🌿 Therapy</div>
+              <div class="hc-value">{{ a.therapy_type or '—' }}</div>
+            </div>
+            <div class="hc-item">
+              <div class="hc-label">📝 Doctor Notes</div>
+              <div class="hc-value">{{ a.doctor_notes or '—' }}</div>
+            </div>
+            <div class="hc-item">
+              <div class="hc-label">🗒️ Therapy Notes</div>
+              <div class="hc-value">{{ a.therapy_notes or '—' }}</div>
+            </div>
+            <div class="hc-item">
+              <div class="hc-label">📈 Recovery Status</div>
+              <div class="hc-value">{{ a.recovery_status or '—' }}</div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p style="color:#888;font-style:italic">
+          No completed appointments yet. Your full health history will appear
+          here after your treatment is completed.
+        </p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       TAB 5 — AYURBOT CHATBOT (inline)
+  ══════════════════════════════════════════ -->
+  <div id="tab-chatbot" class="tab-panel">
+    <div class="card chatbot-fullpage">
+      <p class="section-label">🤖 AyurBot – Ayurvedic Assistant</p>
+      <p style="font-size:0.85rem;color:#666;margin-bottom:0.75rem">
+        Ask about symptoms, therapies, or Ayurvedic treatments.
+      </p>
+
+      <!-- Quick chips -->
+      <div class="chip-row">
+        <button class="chip" onclick="quickAsk('back pain treatment')">Back Pain</button>
+        <button class="chip" onclick="quickAsk('stress treatment')">Stress</button>
+        <button class="chip" onclick="quickAsk('joint pain treatment')">Joint Pain</button>
+        <button class="chip" onclick="quickAsk('headache treatment')">Headache</button>
+        <button class="chip" onclick="quickAsk('digestive issues treatment')">Digestion</button>
+        <button class="chip" onclick="quickAsk('skin rash treatment')">Skin Rash</button>
+        <button class="chip" onclick="quickAsk('anxiety treatment')">Anxiety</button>
+        <button class="chip" onclick="quickAsk('neck pain treatment')">Neck Pain</button>
+      </div>
+
+      <div id="chatbot-messages" class="chatbot-messages-full"
+           style="margin-top:0.75rem"></div>
+
+      <div id="chatbot-input" class="chatbot-input-full" style="margin-top:0.6rem">
+        <input type="text" id="chatInput"
+               placeholder="Type a symptom or question…"
+               onkeydown="if(event.key==='Enter') sendMsg()">
+        <button class="btn" onclick="sendMsg()">Send</button>
+        <button class="btn btn-outline" style="border-color:#3a7d44;color:#3a7d44"
+                onclick="clearChat()">Clear</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /dashboard -->
+
+<!-- ── FLOATING CHATBOT WIDGET (always visible) ── -->
+<div id="chatbot-btn" onclick="showTab('tab-chatbot',
+  document.querySelectorAll('.tab-btn')[4])">💬</div>
+
+<script src="/static/js/language.js"></script>
+<script src="/static/js/chatbot.js"></script>
+<script>
+  /* ── Tab switching ── */
+  function showTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (btn) btn.classList.add('active');
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  /* ── Chatbot helpers ── */
+  function quickAsk(text) {
+    document.getElementById('chatInput').value = text;
+    sendMsg();
+  }
+  function clearChat() {
+    document.getElementById('chatbot-messages').innerHTML = '';
+    appendMsg('bot', '👋 Chat cleared. How can I help you?');
+  }
+
+  /* Auto-load slots if doctor pre-selected from recommendation */
+  window.addEventListener('DOMContentLoaded', () => {
+    /* If page loaded after recommendation, stay on symptom tab */
+    {% if result %}
+    showTab('tab-symptom', document.querySelectorAll('.tab-btn')[0]);
+    {% endif %}
+    /* Welcome message in chatbot */
+    appendMsg('bot', '👋 Hello! I am AyurBot. Ask me about any symptom or Ayurvedic therapy.');
+  });
+</script>
+</body>
+</html>

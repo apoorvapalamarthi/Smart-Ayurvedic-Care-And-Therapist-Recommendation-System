@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Doctor Dashboard – AyurCare</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .tab-nav { display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:1.25rem; }
+    .tab-btn {
+      padding:0.5rem 1.1rem; background:#e8f5ec;
+      border:1.5px solid #52b788; border-radius:6px;
+      cursor:pointer; font-size:0.88rem; font-weight:600;
+      color:#2d6a4f; transition:all 0.2s;
+    }
+    .tab-btn.active,.tab-btn:hover { background:#2d6a4f; color:#fff; border-color:#2d6a4f; }
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; }
+
+    .section-title {
+      font-size:1.05rem; font-weight:700; color:#2d6a4f;
+      margin-bottom:0.9rem; padding-bottom:0.4rem;
+      border-bottom:2px solid #b7e4c7;
+    }
+    .section-label {
+      font-size:0.78rem; font-weight:700; text-transform:uppercase;
+      letter-spacing:0.5px; color:#52b788; margin-bottom:0.4rem; display:block;
+    }
+
+    /* Inline panels */
+    .inline-panel {
+      display:none; border-radius:8px; padding:1rem;
+      margin-top:0.4rem; border:1.5px solid #b7e4c7;
+    }
+    .inline-panel.open { display:block; }
+    .accept-panel { background:#f0faf4; }
+    .consult-panel { background:#fafff9; border-color:#c8e6c9; }
+    .inline-panel label { font-size:0.82rem; font-weight:600; color:#3a3a3a; }
+    .inline-panel input,
+    .inline-panel select,
+    .inline-panel textarea { font-size:0.85rem; padding:0.4rem 0.6rem; }
+    .inline-panel textarea { resize:vertical; min-height:60px; }
+
+    /* Action buttons */
+    .btn-accept  { background:#2d6a4f; color:#fff; border:none; border-radius:6px;
+                   padding:0.35rem 0.8rem; cursor:pointer; font-size:0.82rem; font-weight:600; }
+    .btn-accept:hover  { background:#1b4332; }
+    .btn-reject  { background:#c0392b; color:#fff; border:none; border-radius:6px;
+                   padding:0.35rem 0.8rem; cursor:pointer; font-size:0.82rem; font-weight:600; }
+    .btn-reject:hover  { background:#922b21; }
+    .btn-consult { background:#1a6fa8; color:#fff; border:none; border-radius:6px;
+                   padding:0.35rem 0.8rem; cursor:pointer; font-size:0.82rem; font-weight:600; }
+    .btn-consult:hover { background:#145480; }
+
+    /* Slot form */
+    .add-slot-form { display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end; }
+    .add-slot-form > div { display:flex; flex-direction:column; gap:0.2rem; }
+    .add-slot-form label { font-size:0.82rem; font-weight:600; color:#3a3a3a; }
+
+    /* Badges */
+    .badge-pending              { background:#fff3cd; color:#856404; }
+    .badge-approved             { background:#d1ecf1; color:#0c5460; }
+    .badge-therapy.recommended,
+    .badge-therapy-recommended  { background:#e8d5f5; color:#6a1b9a; }
+    .badge-in-therapy           { background:#fff3e0; color:#e65100; }
+    .badge-completed            { background:#d4edda; color:#155724; }
+    .badge-rejected             { background:#f8d7da; color:#721c24; }
+    .badge-free                 { background:#d4edda; color:#155724; }
+    .badge-booked               { background:#f8d7da; color:#721c24; }
+    .empty-note { color:#888; font-size:0.9rem; font-style:italic; }
+
+    /* Report card */
+    .report-card {
+      border-left:4px solid #52b788; background:#f8fffe;
+      border-radius:8px; padding:0.9rem 1.1rem; margin-bottom:0.75rem;
+    }
+    .report-card h4 { color:#2d6a4f; margin-bottom:0.5rem; font-size:0.95rem; }
+    .rc-row { display:flex; flex-wrap:wrap; gap:1rem; }
+    .rc-item { flex:1; min-width:130px; }
+    .rc-label { font-size:0.72rem; font-weight:700; text-transform:uppercase;
+      color:#888; letter-spacing:0.4px; }
+    .rc-value { font-size:0.88rem; color:#2d3a2e; margin-top:0.1rem; }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <span class="logo">🌿 AyurCare – Doctor Panel</span>
+  <div>
+    <span>Dr. {{ session.name }}</span>
+    <a href="/logout" class="btn btn-outline">Logout</a>
+  </div>
+</nav>
+
+<div class="dashboard">
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <p class="flash {{ cat }}">{{ msg }}</p>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- STATS -->
+  <div class="stats-row">
+    <div class="stat-card"><h3>{{ pending | length }}</h3><p>Pending</p></div>
+    <div class="stat-card"><h3>{{ approved | length }}</h3><p>Approved</p></div>
+    <div class="stat-card"><h3>{{ therapy_recommended | length }}</h3><p>Therapy Assigned</p></div>
+    <div class="stat-card"><h3>{{ completed | length }}</h3><p>Completed</p></div>
+  </div>
+
+  <!-- TAB NAV -->
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="showTab('tab-pending',this)">
+      🕐 Pending
+      {% if pending %}<span style="background:#c0392b;color:#fff;border-radius:10px;
+        padding:0 6px;font-size:0.75rem;margin-left:4px">{{ pending|length }}</span>{% endif %}
+    </button>
+    <button class="tab-btn" onclick="showTab('tab-approved',this)">✅ Approved</button>
+    <button class="tab-btn" onclick="showTab('tab-therapy',this)">💆 Therapy Assigned</button>
+    <button class="tab-btn" onclick="showTab('tab-reports',this)">📋 Patient Reports</button>
+    <button class="tab-btn" onclick="showTab('tab-slots',this)">📅 Manage Slots</button>
+    <button class="tab-btn" onclick="showTab('tab-completed',this)">🏁 Completed</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       TAB 1 — PENDING REQUESTS
+       Accept (with date/time) + Reject buttons
+  ══════════════════════════════════════════ -->
+  <div id="tab-pending" class="tab-panel active">
+    <div class="card">
+      <p class="section-title">🕐 Pending Appointment Requests</p>
+      {% if pending %}
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Patient Name</th><th>Symptom</th>
+            <th>Phone</th><th>Address</th><th>Requested Doctor</th>
+            <th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in pending %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ a.patient_name }}</strong></td>
+            <td>{{ a.symptom }}</td>
+            <td>{{ a.phone_number }}</td>
+            <td>{{ a.address }}</td>
+            <td>{{ a.doctor_name or '—' }}</td>
+            <td><span class="badge badge-pending">Pending</span></td>
+            <td style="white-space:nowrap; display:flex; gap:0.4rem; flex-wrap:wrap;">
+              <button class="btn-accept"
+                      onclick="togglePanel('accept-{{ a.id }}')">✅ Accept</button>
+              <form method="POST" action="/reject_appointment/{{ a.id }}"
+                    style="display:inline"
+                    onsubmit="return confirm('Reject this request?')">
+                <button type="submit" class="btn-reject">✗ Reject</button>
+              </form>
+            </td>
+          </tr>
+          <!-- Accept inline form -->
+          <tr>
+            <td colspan="8" style="padding:0 0.75rem 0.6rem; border-top:none;">
+              <div id="accept-{{ a.id }}" class="inline-panel accept-panel">
+                <span class="section-label">Assign date &amp; time for {{ a.patient_name }}</span>
+                <form method="POST" action="/accept_appointment/{{ a.id }}">
+                  <div style="display:flex; gap:1rem; flex-wrap:wrap; align-items:flex-end;">
+                    <div>
+                      <label>Appointment Date</label>
+                      <input type="date" name="appointment_date" required>
+                    </div>
+                    <div>
+                      <label>Appointment Time</label>
+                      <input type="time" name="appointment_time" required>
+                    </div>
+                    <button type="submit" class="btn-accept">✅ Confirm Approval</button>
+                  </div>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p class="empty-note">No pending requests at the moment.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       TAB 2 — APPROVED APPOINTMENTS
+       Consultation form popup per patient
+  ══════════════════════════════════════════ -->
+  <div id="tab-approved" class="tab-panel">
+    <div class="card">
+      <p class="section-title">✅ Approved Appointments – Consultation &amp; Therapist Recommendation</p>
+      {% if approved %}
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Patient</th><th>Symptom</th><th>Phone</th>
+            <th>Date</th><th>Time</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in approved %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ a.patient_name }}</strong></td>
+            <td>{{ a.symptom }}</td>
+            <td>{{ a.phone_number }}</td>
+            <td><strong style="color:#2d6a4f">{{ a.appointment_date }}</strong></td>
+            <td><strong style="color:#2d6a4f">{{ a.appointment_time }}</strong></td>
+            <td><span class="badge badge-approved">Approved</span></td>
+            <td style="white-space:nowrap">
+              <button class="btn-consult"
+                      onclick="togglePanel('consult-{{ a.id }}')">
+                🩺 Consultation Report
+              </button>
+            </td>
+          </tr>
+          <!-- Consultation form row -->
+          <tr>
+            <td colspan="8" style="padding:0 0.75rem 0.75rem; border-top:none;">
+              <div id="consult-{{ a.id }}" class="inline-panel consult-panel
+                   {% if a.diagnosis %}open{% endif %}">
+                <span class="section-label">Consultation Report – {{ a.patient_name }}</span>
+                <form method="POST" action="/diagnose/{{ a.id }}">
+
+                  <div class="form-row" style="display:flex;gap:0.75rem;flex-wrap:wrap;">
+                    <div style="flex:2;min-width:180px;">
+                      <label>Diagnosis / Condition</label>
+                      <input type="text" name="diagnosis"
+                             value="{{ a.diagnosis or '' }}"
+                             placeholder="e.g. Lower Back Muscle Strain">
+                    </div>
+                    <div style="flex:2;min-width:180px;">
+                      <label>Suggested Ayurvedic Medicine</label>
+                      <input type="text" name="medicine"
+                             value="{{ a.medicine or '' }}"
+                             placeholder="e.g. Ashwagandha Tablets">
+                    </div>
+                  </div>
+
+                  <div class="form-row" style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:0.5rem;">
+                    <div style="flex:2;min-width:180px;">
+                      <label>Recommended Therapy</label>
+                      <input type="text" name="therapy_type"
+                             value="{{ a.therapy_type or '' }}"
+                             placeholder="e.g. Kati Basti, Shirodhara">
+                    </div>
+                    <div style="flex:2;min-width:180px;">
+                      <!-- Therapist dropdown populated from DB -->
+                      <label>Recommended Therapist</label>
+                      <select name="therapist_name">
+                        <option value="">— No therapist yet —</option>
+                        {% for t in therapists %}
+                        <option value="{{ t.name }}"
+                          {% if a.therapist_name == t.name %}selected{% endif %}>
+                          {{ t.name }}{% if t.therapy_type %} ({{ t.therapy_type }}){% endif %}
+                        </option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-row" style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:0.5rem;">
+                    <div style="flex:3;min-width:220px;">
+                      <label>Doctor Notes / Recovery Instructions</label>
+                      <textarea name="doctor_notes"
+                                placeholder="e.g. Avoid heavy lifting for 2 weeks, rest advised">{{ a.doctor_notes or '' }}</textarea>
+                    </div>
+                    <div style="flex:1;min-width:160px;">
+                      <label>Recovery Status</label>
+                      <select name="recovery_status">
+                        <option value="">— Select —</option>
+                        {% for opt in ['Under Observation','Improving','Stable','Recovered','Needs Follow-up'] %}
+                        <option value="{{ opt }}"
+                          {% if a.recovery_status == opt %}selected{% endif %}>
+                          {{ opt }}
+                        </option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn btn-sm" style="margin-top:0.75rem">
+                    💾 Save &amp; Assign Therapist
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p class="empty-note">No approved appointments yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       TAB 3 — THERAPY RECOMMENDED
+  ══════════════════════════════════════════ -->
+  <div id="tab-therapy" class="tab-panel">
+    <div class="card">
+      <p class="section-title">💆 Therapy Recommended – Awaiting Therapist</p>
+      {% if therapy_recommended %}
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Patient</th><th>Diagnosis</th><th>Medicine</th>
+            <th>Therapy</th><th>Therapist Assigned</th><th>Doctor Notes</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in therapy_recommended %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ a.patient_name }}</td>
+            <td>{{ a.diagnosis or '—' }}</td>
+            <td>{{ a.medicine or '—' }}</td>
+            <td>{{ a.therapy_type or '—' }}</td>
+            <td><strong>{{ a.therapist_name or '—' }}</strong></td>
+            <td>{{ a.doctor_notes or '—' }}</td>
+            <td><span class="badge badge-therapy-recommended">Therapy Recommended</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p class="empty-note">No therapy-recommended appointments yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       TAB 4 — PATIENT REPORTS
+  ══════════════════════════════════════════ -->
+  <div id="tab-reports" class="tab-panel">
+    <div class="card">
+      <p class="section-title">📋 Patient Symptom Reports</p>
+      {% set all_patients = approved + therapy_recommended + completed %}
+      {% if all_patients %}
+        {% for a in all_patients %}
+        <div class="report-card">
+          <h4>
+            👤 {{ a.patient_name }} &nbsp;·&nbsp;
+            <span class="badge badge-{{ a.status.lower().replace(' ','-') }}">
+              {{ a.status }}
+            </span>
+          </h4>
+          <div class="rc-row">
+            <div class="rc-item">
+              <div class="rc-label">Symptom</div>
+              <div class="rc-value">{{ a.symptom }}</div>
+            </div>
+            <div class="rc-item">
+              <div class="rc-label">Phone</div>
+              <div class="rc-value">{{ a.phone_number }}</div>
+            </div>
+            <div class="rc-item">
+              <div class="rc-label">Appointment</div>
+              <div class="rc-value">{{ a.appointment_date }} @ {{ a.appointment_time }}</div>
+            </div>
+            {% if a.diagnosis %}
+            <div class="rc-item">
+              <div class="rc-label">Diagnosis</div>
+              <div class="rc-value">{{ a.diagnosis }}</div>
+            </div>
+            {% endif %}
+            {% if a.therapist_name %}
+            <div class="rc-item">
+              <div class="rc-label">Therapist</div>
+              <div class="rc-value">{{ a.therapist_name }}</div>
+            </div>
+            {% endif %}
+            {% if a.recovery_status %}
+            <div class="rc-item">
+              <div class="rc-label">Recovery</div>
+              <div class="rc-value">{{ a.recovery_status }}</div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <p class="empty-note">No patient reports yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       TAB 5 — MANAGE SLOTS
+  ══════════════════════════════════════════ -->
+  <div id="tab-slots" class="tab-panel">
+    <div class="card">
+      <p class="section-title">➕ Add New Available Slot</p>
+      <form method="POST" action="/add_slot" class="add-slot-form">
+        <div><label>Date</label><input type="date" name="slot_date" required></div>
+        <div><label>Time</label><input type="time" name="slot_time" required></div>
+        <button type="submit" class="btn">+ Add Slot</button>
+      </form>
+    </div>
+    <div class="card">
+      <p class="section-title">📅 All My Slots</p>
+      {% if all_slots %}
+      <table>
+        <thead>
+          <tr><th>#</th><th>Date</th><th>Time</th><th>Status</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          {% for s in all_slots %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ s.date }}</td>
+            <td>{{ s.time }}</td>
+            <td><span class="badge badge-{{ s.status }}">{{ s.status | capitalize }}</span></td>
+            <td>
+              {% if s.status == "free" %}
+                <a href="/delete_slot/{{ s.id }}" class="btn btn-sm btn-danger"
+                   onclick="return confirm('Remove this slot?')">Delete</a>
+              {% else %}
+                <span class="empty-note">Booked</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p class="empty-note">No slots added yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       TAB 6 — COMPLETED
+  ══════════════════════════════════════════ -->
+  <div id="tab-completed" class="tab-panel">
+    <div class="card">
+      <p class="section-title">🏁 Completed Appointments</p>
+      {% if completed %}
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Patient</th><th>Symptom</th><th>Date</th><th>Time</th>
+            <th>Diagnosis</th><th>Medicine</th><th>Therapy</th>
+            <th>Therapist</th><th>Recovery</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in completed %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ a.patient_name }}</td>
+            <td>{{ a.symptom }}</td>
+            <td>{{ a.appointment_date }}</td>
+            <td>{{ a.appointment_time }}</td>
+            <td>{{ a.diagnosis or '—' }}</td>
+            <td>{{ a.medicine or '—' }}</td>
+            <td>{{ a.therapy_type or '—' }}</td>
+            <td>{{ a.therapist_name or '—' }}</td>
+            <td>{{ a.recovery_status or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p class="empty-note">No completed appointments yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <p class="section-title">🌿 Ayurvedic Medicine Reference</p>
+      <table>
+        <thead><tr><th>Symptom</th><th>Medicine</th><th>Therapy</th></tr></thead>
+        <tbody>
+          <tr><td>Back Pain</td><td>Mahanarayana Taila</td><td>Kati Basti</td></tr>
+          <tr><td>Stress / Anxiety</td><td>Ashwagandha, Brahmi</td><td>Shirodhara</td></tr>
+          <tr><td>Joint Pain</td><td>Guggulu, Shallaki</td><td>Abhyanga</td></tr>
+          <tr><td>Digestive Issues</td><td>Triphala, Hingvastak</td><td>Virechana</td></tr>
+          <tr><td>Skin Rash</td><td>Neem, Manjistha</td><td>Lepam</td></tr>
+          <tr><td>Headache</td><td>Sitopaladi, Pathyadi</td><td>Shirodhara</td></tr>
+          <tr><td>Knee Pain</td><td>Guggulu, Rasna</td><td>Janu Basti</td></tr>
+          <tr><td>Neck Pain</td><td>Ksheerabala Taila</td><td>Greeva Basti</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function showTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if (btn) btn.classList.add('active');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  function togglePanel(id) {
+    document.getElementById(id).classList.toggle('open');
+  }
+</script>
+</body>
+</html>

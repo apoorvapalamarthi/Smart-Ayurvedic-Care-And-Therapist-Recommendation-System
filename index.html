@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smart Ayurvedic Care</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <span class="logo">🌿 AyurCare</span>
+    <div>
+      <select id="langSwitch" onchange="switchLang(this.value)">
+        <option value="en">English</option>
+        <option value="hi">हिंदी</option>
+        <option value="te">తెలుగు</option>
+      </select>
+      <a href="/login" class="btn" data-key="login">Login</a>
+      <a href="/register" class="btn btn-outline" data-key="register">Register</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <h1 data-key="hero_title">Smart Ayurvedic Care &amp; Therapist Recommendation</h1>
+    <p data-key="hero_sub">Enter your symptoms and get personalized Ayurvedic treatment recommendations.</p>
+    <a href="/register" class="btn" data-key="get_started">Get Started</a>
+  </section>
+
+  <section class="features">
+    <div class="card"><h3>🩺</h3><p data-key="feat1">Symptom-based doctor recommendation</p></div>
+    <div class="card"><h3>💆</h3><p data-key="feat2">Therapist &amp; therapy suggestions</p></div>
+    <div class="card"><h3>📅</h3><p data-key="feat3">Easy appointment booking</p></div>
+    <div class="card"><h3>🤖</h3><p data-key="feat4">AI Chatbot support</p></div>
+  </section>
+
+  <script src="/static/js/language.js"></script>
+</body>
+</html>

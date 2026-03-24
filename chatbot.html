@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AyurBot – AyurCare</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <span class="logo">🌿 AyurCare – AyurBot</span>
+    <div>
+      <select id="langSwitch" onchange="switchLang(this.value)">
+        <option value="en">English</option>
+        <option value="hi">हिंदी</option>
+        <option value="te">తెలుగు</option>
+      </select>
+      <a href="javascript:history.back()" class="btn btn-outline">← Back</a>
+    </div>
+  </nav>
+
+  <div class="dashboard">
+    <h2 data-key="chatbot_title">🤖 AyurBot – Ayurvedic Assistant</h2>
+    <p data-key="chatbot_sub">Ask about symptoms, therapies, or Ayurvedic treatments.</p>
+
+    <div class="card chatbot-fullpage">
+      <!-- Quick suggestion chips -->
+      <div class="chip-row">
+        <button class="chip" onclick="quickAsk('back pain treatment')">Back Pain</button>
+        <button class="chip" onclick="quickAsk('stress treatment')">Stress</button>
+        <button class="chip" onclick="quickAsk('joint pain treatment')">Joint Pain</button>
+        <button class="chip" onclick="quickAsk('headache treatment')">Headache</button>
+        <button class="chip" onclick="quickAsk('digestive issues treatment')">Digestion</button>
+        <button class="chip" onclick="quickAsk('skin rash treatment')">Skin Rash</button>
+        <button class="chip" onclick="quickAsk('anxiety treatment')">Anxiety</button>
+        <button class="chip" onclick="quickAsk('neck pain treatment')">Neck Pain</button>
+      </div>
+
+      <div id="chatbot-messages" class="chatbot-messages-full"></div>
+
+      <div id="chatbot-input" class="chatbot-input-full">
+        <input
+          type="text"
+          id="chatInput"
+          placeholder="Type a symptom or question..."
+          onkeydown="if(event.key==='Enter') sendMsg()"
+          autofocus
+        >
+        <button class="btn" onclick="sendMsg()">Send</button>
+        <button class="btn btn-outline" onclick="clearChat()">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/language.js"></script>
+  <script src="/static/js/chatbot.js"></script>
+  <script>
+    // Pre-load a welcome message on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      appendMsg('bot', '👋 Hello! I am AyurBot. Ask me about any symptom or Ayurvedic therapy.');
+    });
+
+    function quickAsk(text) {
+      document.getElementById('chatInput').value = text;
+      sendMsg();
+    }
+
+    function clearChat() {
+      document.getElementById('chatbot-messages').innerHTML = '';
+      appendMsg('bot', '👋 Chat cleared. How can I help you?');
+    }
+  </script>
+</body>
+</html>

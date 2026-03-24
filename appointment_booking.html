@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Book Appointment – AyurCare</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="auth-page">
+  <div class="auth-card" style="max-width:640px">
+    <h2>📅 Book an Appointment</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <p class="flash {{ cat }}">{{ msg }}</p>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="/book_appointment">
+      <label>Patient Name</label>
+      <input type="text" name="patient_name" value="{{ session.name if session.name else '' }}" required>
+
+      <label>Symptom / Health Problem</label>
+      <input type="text" name="symptom" placeholder="e.g. back pain, stress" required>
+
+      <label>Phone Number</label>
+      <input type="text" name="phone_number" placeholder="10-digit phone number" required>
+
+      <label>Address</label>
+      <textarea name="address" rows="2" placeholder="Your full address" required></textarea>
+
+      <label>Preferred Doctor <span class="optional">(optional)</span></label>
+      <input type="text" name="preferred_doctor" placeholder="e.g. Dr. Sharma">
+
+      <label>Preferred Therapist <span class="optional">(optional)</span></label>
+      <input type="text" name="preferred_therapist" placeholder="e.g. Anita">
+
+      <label>Preferred Date <span class="optional">(optional)</span></label>
+      <input type="date" name="preferred_date">
+
+      <label>Preferred Time <span class="optional">(optional)</span></label>
+      <input type="time" name="preferred_time">
+
+      <button type="submit" class="btn full">Submit Appointment</button>
+    </form>
+
+    <p><a href="/user_dashboard">← Back to Dashboard</a></p>
+  </div>
+</body>
+</html>
