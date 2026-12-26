@@ -1,0 +1,11 @@
+symptom,body_part,pain_level,recommended_doctor,recommended_therapist,recommended_therapy
+hand fracture,hand,high,Ayurvedic Bone Specialist,Joint Therapy Specialist,Abhyanga Oil Massage
+back pain,back,medium,Ayurvedic Spine Specialist,Panchakarma Therapist,Kati Basti
+stress,head,low,Ayurvedic Mental Wellness Doctor,Shirodhara Therapist,Shirodhara Therapy
+knee pain,knee,medium,Ayurvedic Orthopedic Specialist,Joint Therapy Specialist,Janu Basti
+headache,head,low,Ayurvedic Neurologist,Shirodhara Therapist,Shirodhara Therapy
+skin rash,skin,low,Ayurvedic Dermatologist,Abhyanga Therapist,Lepam Therapy
+digestive issues,stomach,medium,Ayurvedic Gastroenterologist,Panchakarma Therapist,Virechana
+joint pain,joints,high,Ayurvedic Rheumatologist,Joint Therapy Specialist,Abhyanga Oil Massage
+anxiety,mind,low,Ayurvedic Mental Wellness Doctor,Shirodhara Therapist,Shirodhara Therapy
+neck pain,neck,medium,Ayurvedic Spine Specialist,Panchakarma Therapist,Greeva Basti

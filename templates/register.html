@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Register – AyurCare</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="auth-page">
+  <div class="auth-card">
+    <h2>🌿 Create Account</h2>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}
+        <p class="flash {{ cat }}">{{ msg }}</p>
+      {% endfor %}
+    {% endwith %}
+    <form method="POST">
+      <label>Register As</label>
+      <select name="role" id="roleSelect" onchange="toggleFields()" required>
+        <option value="user">User</option>
+        <option value="doctor">Doctor</option>
+        <option value="therapist">Therapist</option>
+      </select>
+      <label>Full Name</label>
+      <input type="text" name="name" placeholder="Full name" required>
+      <label>Email</label>
+      <input type="email" name="email" placeholder="Email" required>
+      <label>Phone</label>
+      <input type="text" name="phone" placeholder="Phone number">
+      <label>Password</label>
+      <input type="password" name="password" placeholder="Password" required>
+
+      <div id="doctorField" style="display:none">
+        <label>Specialization</label>
+        <input type="text" name="specialization" placeholder="e.g. Bone Specialist">
+      </div>
+      <div id="therapistField" style="display:none">
+        <label>Therapy Type</label>
+        <input type="text" name="therapy_type" placeholder="e.g. Abhyanga">
+      </div>
+
+      <button type="submit" class="btn full">Register</button>
+    </form>
+    <p>Already have an account? <a href="/login">Login</a></p>
+  </div>
+  <script>
+    function toggleFields() {
+      const role = document.getElementById("roleSelect").value;
+      document.getElementById("doctorField").style.display = role === "doctor" ? "block" : "none";
+      document.getElementById("therapistField").style.display = role === "therapist" ? "block" : "none";
+    }
+  </script>
+</body>
+</html>

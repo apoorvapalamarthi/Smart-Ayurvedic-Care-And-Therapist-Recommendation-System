@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard – AyurCare</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <span class="logo">🌿 AyurCare – Admin Panel</span>
+    <div>
+      <span>{{ session.name }}</span>
+      <a href="/logout" class="btn btn-outline">Logout</a>
+    </div>
+  </nav>
+
+  <div class="dashboard">
+    <h2>System Overview</h2>
+
+    <div class="stats-row">
+      <div class="stat-card"><h3>{{ users | length }}</h3><p>Users</p></div>
+      <div class="stat-card"><h3>{{ doctors | length }}</h3><p>Doctors</p></div>
+      <div class="stat-card"><h3>{{ therapists | length }}</h3><p>Therapists</p></div>
+      <div class="stat-card"><h3>{{ appointments | length }}</h3><p>Appointments</p></div>
+      <div class="stat-card"><h3>{{ all_slots | length }}</h3><p>Total Slots</p></div>
+      <div class="stat-card">
+        <h3>{{ all_slots | selectattr('status','equalto','free') | list | length }}</h3>
+        <p>Free Slots</p>
+      </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="card">
+      <h3>👤 Registered Users</h3>
+      {% if users %}
+      <table>
+        <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ u.name }}</td>
+            <td>{{ u.email }}</td>
+            <td>{{ u.phone or '—' }}</td>
+            <td><a href="/delete_user/user/{{ u.id }}" class="btn btn-sm btn-danger"
+                   onclick="return confirm('Delete this user?')">Delete</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p>No users registered.</p>{% endif %}
+    </div>
+
+    <!-- Doctors Table -->
+    <div class="card">
+      <h3>🩺 Registered Doctors</h3>
+      {% if doctors %}
+      <table>
+        <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Specialization</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for d in doctors %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ d.name }}</td>
+            <td>{{ d.email }}</td>
+            <td>{{ d.specialization or '—' }}</td>
+            <td><a href="/delete_user/doctor/{{ d.id }}" class="btn btn-sm btn-danger"
+                   onclick="return confirm('Delete this doctor?')">Delete</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p>No doctors registered.</p>{% endif %}
+    </div>
+
+    <!-- Therapists Table -->
+    <div class="card">
+      <h3>💆 Registered Therapists</h3>
+      {% if therapists %}
+      <table>
+        <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Therapy Type</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for t in therapists %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ t.name }}</td>
+            <td>{{ t.email }}</td>
+            <td>{{ t.therapy_type or '—' }}</td>
+            <td><a href="/delete_user/therapist/{{ t.id }}" class="btn btn-sm btn-danger"
+                   onclick="return confirm('Delete this therapist?')">Delete</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p>No therapists registered.</p>{% endif %}
+    </div>
+
+    <!-- All Doctor Slots -->
+    <div class="card">
+      <h3>🗓️ All Doctor Slots</h3>
+      {% if all_slots %}
+      <table>
+        <thead>
+          <tr><th>#</th><th>Doctor</th><th>Date</th><th>Time</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for s in all_slots %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ s.doctor_name }}</td>
+            <td>{{ s.date }}</td>
+            <td>{{ s.time }}</td>
+            <td>
+              <span class="badge"
+                style="{% if s.status == 'free' %}background:#d4edda;color:#155724{% else %}background:#f8d7da;color:#721c24{% endif %}">
+                {{ s.status | capitalize }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p>No slots added yet.</p>{% endif %}
+    </div>
+
+    <!-- All Appointments -->
+    <div class="card">
+      <h3>📅 All Appointments</h3>
+      {% if appointments %}
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Patient</th><th>Symptom</th><th>Phone</th>
+            <th>Doctor</th><th>Therapist</th><th>Date</th><th>Status</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for a in appointments %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ a.patient_name }}</td>
+            <td>{{ a.symptom }}</td>
+            <td>{{ a.phone_number }}</td>
+            <td>{{ a.preferred_doctor or '—' }}</td>
+            <td>{{ a.preferred_therapist or '—' }}</td>
+            <td>{{ a.preferred_date or '—' }}</td>
+            <td><span class="badge badge-{{ a.status.lower() }}">{{ a.status }}</span></td>
+            <td>
+              <form method="POST" action="/update_appointment/{{ a.id }}">
+                <select name="status">
+                  <option value="Pending" {% if a.status=='Pending' %}selected{% endif %}>Pending</option>
+                  <option value="Approved" {% if a.status=='Approved' %}selected{% endif %}>Approved</option>
+                  <option value="Completed" {% if a.status=='Completed' %}selected{% endif %}>Completed</option>
+                </select>
+                <button type="submit" class="btn btn-sm">Update</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p>No appointments found.</p>{% endif %}
+    </div>
+  </div>
+</body>
+</html>
