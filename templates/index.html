@@ -2,36 +2,198 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Smart Ayurvedic Care</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AyurCare | Holistic Ayurvedic Wellness</title>
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body>
-  <nav class="navbar">
-    <span class="logo">🌿 AyurCare</span>
-    <div>
-      <select id="langSwitch" onchange="switchLang(this.value)">
-        <option value="en">English</option>
-        <option value="hi">हिंदी</option>
-        <option value="te">తెలుగు</option>
-      </select>
-      <a href="/login" class="btn" data-key="login">Login</a>
-      <a href="/register" class="btn btn-outline" data-key="register">Register</a>
+<body class="landing-page">
+  <header class="landing-header">
+    <nav class="landing-nav" aria-label="Primary navigation">
+      <a class="landing-brand" href="/home" aria-label="AyurCare home">
+        <span class="brand-mark" aria-hidden="true">🌿</span>
+        <span>
+          <strong>AyurCare</strong>
+          <small>Holistic Wellness</small>
+        </span>
+      </a>
+
+      <button class="landing-menu-toggle" type="button"
+              aria-label="Toggle navigation" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+
+      <div class="landing-nav-links" id="landingNavigation">
+        <a href="/home">Home</a>
+        <a href="#about">About</a>
+        <a href="#services">Services</a>
+        <a href="#contact">Contact</a>
+      </div>
+
+      <div class="landing-nav-actions">
+        <select id="langSwitch" class="landing-language" onchange="switchLang(this.value)"
+                aria-label="Language">
+          <option value="en">EN</option>
+          <option value="hi">हिं</option>
+          <option value="te">తె</option>
+        </select>
+        <a href="/login" class="landing-login" data-key="login">Login</a>
+        <a href="/register" class="landing-register">Get Started</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="landing-hero">
+      <div class="hero-leaf hero-leaf-one" aria-hidden="true"></div>
+      <div class="hero-leaf hero-leaf-two" aria-hidden="true"></div>
+
+      <div class="landing-container hero-grid">
+        <div class="hero-content">
+          <div class="hero-eyebrow">
+            <span></span>
+            Ancient wisdom. Personal care.
+          </div>
+          <h1>Rediscover Wellness Through <em>Ayurveda</em></h1>
+          <p class="hero-description">
+            Your journey towards holistic wellness begins here. Discover Ayurvedic doctors,
+            therapies and personalized recommendations tailored to your wellbeing.
+          </p>
+          <div class="hero-actions">
+            <a href="/register" class="hero-primary" data-key="get_started">
+              Get Started <span aria-hidden="true">→</span>
+            </a>
+            <a href="#services" class="hero-secondary">
+              Explore Therapies
+            </a>
+          </div>
+          <div class="hero-trust">
+            <div class="trust-avatars" aria-hidden="true">
+              <span>👩🏻</span><span>👨🏽</span><span>👩🏾</span>
+            </div>
+            <div>
+              <strong>Personalized care</strong>
+              <small>Guided by Ayurvedic principles</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="Ayurvedic herbs and natural wellness">
+          <div class="visual-arch">
+            <img
+              src="https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&amp;fit=crop&amp;w=900&amp;q=88"
+              alt="Natural Ayurvedic herbs and wellness oils"
+            >
+          </div>
+          <div class="wellness-card wellness-card-top">
+            <span class="wellness-icon">🌿</span>
+            <div><strong>Natural Healing</strong><small>Rooted in tradition</small></div>
+          </div>
+          <div class="wellness-card wellness-card-bottom">
+            <span class="wellness-icon">✦</span>
+            <div><strong>Personalized</strong><small>Care for every need</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="care-section" id="about">
+      <div class="landing-container care-grid">
+        <div class="care-copy">
+          <div class="section-eyebrow">The AyurCare approach</div>
+          <h2>Care that sees the whole you</h2>
+          <p>
+            Ayurveda considers your unique constitution, lifestyle and health concerns.
+            AyurCare brings trusted practitioners, thoughtful therapies and modern
+            convenience together in one calming experience.
+          </p>
+        </div>
+        <div class="care-quote">
+          <span>“</span>
+          <p>Wellness is not one solution. It is a balanced way of living, healing and caring.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="services-section" id="services">
+      <div class="landing-container">
+        <div class="section-heading">
+          <div>
+            <div class="section-eyebrow">Care for every journey</div>
+            <h2>Explore personalized wellness</h2>
+          </div>
+          <p>
+            Begin with your symptoms and discover care designed around your individual needs.
+          </p>
+        </div>
+
+        <div class="service-grid">
+          <article class="service-card">
+            <div class="service-number">01</div>
+            <div class="service-icon">🩺</div>
+            <h3>Ayurvedic Doctors</h3>
+            <p>Consult experienced doctors and receive thoughtful diagnosis and personalized guidance.</p>
+            <a href="/register">Find care <span>→</span></a>
+          </article>
+
+          <article class="service-card featured">
+            <div class="service-number">02</div>
+            <div class="service-icon">💆</div>
+            <h3>Expert Therapists</h3>
+            <p>Discover suitable therapists and traditional treatments aligned with your health needs.</p>
+            <a href="/register">Explore therapies <span>→</span></a>
+          </article>
+
+          <article class="service-card">
+            <div class="service-number">03</div>
+            <div class="service-icon">🌿</div>
+            <h3>Personal Recommendations</h3>
+            <p>Receive symptom-based doctor, therapy and wellness recommendations in one simple journey.</p>
+            <a href="/register">Begin assessment <span>→</span></a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="wellness-cta" id="contact">
+      <div class="landing-container wellness-cta-inner">
+        <div>
+          <div class="section-eyebrow">Begin today</div>
+          <h2>Take the first step towards balanced living</h2>
+        </div>
+        <div class="cta-actions">
+          <a href="/register" class="hero-primary">Create an Account <span>→</span></a>
+          <a href="/login" class="cta-login">Login</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="landing-footer">
+    <div class="landing-container footer-inner">
+      <a class="landing-brand" href="/home">
+        <span class="brand-mark" aria-hidden="true">🌿</span>
+        <span><strong>AyurCare</strong><small>Holistic Wellness</small></span>
+      </a>
+      <p>© 2026 AyurCare. Thoughtful Ayurvedic care.</p>
     </div>
-  </nav>
-
-  <section class="hero">
-    <h1 data-key="hero_title">Smart Ayurvedic Care &amp; Therapist Recommendation</h1>
-    <p data-key="hero_sub">Enter your symptoms and get personalized Ayurvedic treatment recommendations.</p>
-    <a href="/register" class="btn" data-key="get_started">Get Started</a>
-  </section>
-
-  <section class="features">
-    <div class="card"><h3>🩺</h3><p data-key="feat1">Symptom-based doctor recommendation</p></div>
-    <div class="card"><h3>💆</h3><p data-key="feat2">Therapist &amp; therapy suggestions</p></div>
-    <div class="card"><h3>📅</h3><p data-key="feat3">Easy appointment booking</p></div>
-    <div class="card"><h3>🤖</h3><p data-key="feat4">AI Chatbot support</p></div>
-  </section>
+  </footer>
 
   <script src="/static/js/language.js"></script>
+  <script>
+    const menuToggle = document.querySelector('.landing-menu-toggle');
+    const navigation = document.getElementById('landingNavigation');
+    if (menuToggle && navigation) {
+      menuToggle.addEventListener('click', () => {
+        const isOpen = navigation.classList.toggle('open');
+        menuToggle.setAttribute('aria-expanded', String(isOpen));
+      });
+      navigation.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          navigation.classList.remove('open');
+          menuToggle.setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
+  </script>
 </body>
 </html>
