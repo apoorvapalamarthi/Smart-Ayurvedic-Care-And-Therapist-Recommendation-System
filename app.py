@@ -1,12 +1,13 @@
 from flask import Flask, abort, render_template, request, redirect, url_for, session, flash
 from pymongo import MongoClient, ASCENDING
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import DuplicateKeyError, PyMongoError
 from bson import ObjectId
 from werkzeug.security import check_password_hash, generate_password_hash
 from dotenv import load_dotenv
 import csv
 import os
 from threading import Lock
+from datetime import date, datetime
 
 load_dotenv()
 
@@ -29,11 +30,13 @@ admins_col           = None
 appointments_col     = None
 doctor_slots_col     = None
 therapy_sessions_col = None
+therapist_slots_col  = None
 
 def init_db():
     global client, db
     global users_col, doctors_col, therapists_col, admins_col
     global appointments_col, doctor_slots_col, therapy_sessions_col
+    global therapist_slots_col
 
     with _db_init_lock:
         if users_col is not None:
@@ -51,6 +54,7 @@ def init_db():
         new_appointments = new_db["appointments"]
         new_doctor_slots = new_db["doctor_slots"]
         new_therapy_sessions = new_db["therapy_sessions"]
+        new_therapist_slots = new_db["therapist_slots"]
         initialized = False
         try:
             new_users.create_index([("email", ASCENDING)], unique=True)
@@ -59,6 +63,15 @@ def init_db():
             new_admins.create_index([("username", ASCENDING)], unique=True)
             new_doctor_slots.create_index(
                 [("doctor_id", ASCENDING), ("date", ASCENDING), ("time", ASCENDING)],
+                unique=True
+            )
+            new_therapist_slots.create_index(
+                [
+                    ("therapist_id", ASCENDING),
+                    ("date", ASCENDING),
+                    ("start_time", ASCENDING),
+                    ("end_time", ASCENDING)
+                ],
                 unique=True
             )
             if new_admins.count_documents({}) == 0:
@@ -84,6 +97,7 @@ def init_db():
             appointments_col = new_appointments
             doctor_slots_col = new_doctor_slots
             therapy_sessions_col = new_therapy_sessions
+            therapist_slots_col = new_therapist_slots
             initialized = True
         finally:
             if not initialized:
@@ -96,7 +110,8 @@ _DATABASE_ENDPOINTS = {
     "diagnose", "complete_appointment", "add_slot", "delete_slot",
     "therapist_dashboard", "start_therapy", "complete_therapy",
     "assign_sessions", "mark_session", "update_appointment",
-    "admin_dashboard", "delete_user"
+    "admin_dashboard", "delete_user", "add_therapist_slot",
+    "delete_therapist_slot", "book_therapist_slot"
 }
 
 
@@ -266,10 +281,28 @@ def user_dashboard():
         appointments_col.find({"patient_id": session["user_id"]})
     )
     doctors = to_list(doctors_col.find({}, {"name": 1, "specialization": 1, "_id": 1}))
+    doctor_slots = to_list(
+        doctor_slots_col.find({"status": "free"}).sort([
+            ("date", ASCENDING),
+            ("time", ASCENDING)
+        ])
+    )
+    therapists = to_list(therapists_col.find({}, {"name": 1, "therapy_type": 1, "_id": 1}))
+    therapist_slots = to_list(therapist_slots_col.find({"status": "Available"}).sort([
+        ("date", ASCENDING),
+        ("start_time", ASCENDING)
+    ]))
+    therapy_progress = to_list(
+        therapy_sessions_col.find({"patient_id": session["user_id"]})
+    )
     return render_template("user_dashboard.html",
                            result=result,
                            appointments=appointments,
-                           doctors=doctors)
+                           doctors=doctors,
+                           doctor_slots=doctor_slots,
+                           therapists=therapists,
+                           therapist_slots=therapist_slots,
+                           therapy_progress=therapy_progress)
 
 # ── Step 1: Patient submits appointment request ──
 @app.route("/book_appointment", methods=["POST"])
@@ -278,6 +311,7 @@ def book_appointment():
         return redirect(url_for("login"))
     patient_id = session.get("user_id", "")
     doctor_id = request.form.get("doctor_id", "").strip()
+    slot_id = request.form.get("slot_id", "").strip()
     if not ObjectId.is_valid(patient_id) or not ObjectId.is_valid(doctor_id):
         flash("Please select a valid doctor.", "error")
         return redirect(url_for("user_dashboard"))
@@ -290,7 +324,32 @@ def book_appointment():
     if not doctor or not patient or not all((patient_name, symptom, phone_number, address)):
         flash("Please complete all appointment details.", "error")
         return redirect(url_for("user_dashboard"))
-    appointments_col.insert_one({
+
+    if slot_id:
+        if not ObjectId.is_valid(slot_id):
+            flash("Please select a valid doctor slot.", "error")
+            return redirect(url_for("user_dashboard"))
+        slot = doctor_slots_col.find_one_and_update(
+            {
+                "_id": ObjectId(slot_id),
+                "doctor_id": doctor_id,
+                "status": "free"
+            },
+            {"$set": {"status": "booked"}},
+            return_document=False
+        )
+        if not slot:
+            flash("That doctor slot is no longer available.", "error")
+            return redirect(url_for("user_dashboard"))
+        appointment_status = "Approved"
+        appointment_date = slot["date"]
+        appointment_time = slot["time"]
+    else:
+        appointment_status = "Pending"
+        appointment_date = None
+        appointment_time = None
+
+    appointment = {
         "patient_id":       session["user_id"],
         "patient_name":     patient_name or patient.get("name", ""),
         "symptom":          symptom,
@@ -298,9 +357,10 @@ def book_appointment():
         "address":          address,
         "requested_doctor_id": doctor_id,
         "doctor_name":      doctor.get("name", ""),
-        # All fields below are filled by doctor/therapist later
-        "appointment_date": None,
-        "appointment_time": None,
+        "doctor_id":        doctor_id if slot_id else "",
+        "appointment_date": appointment_date,
+        "appointment_time": appointment_time,
+        "doctor_slot_id":   str(slot["_id"]) if slot_id else "",
         "diagnosis":        "",
         "medicine":         "",
         "therapy_type":     "",
@@ -308,9 +368,98 @@ def book_appointment():
         "doctor_notes":     "",
         "therapy_notes":    "",
         "recovery_status":  "",
-        "status":           "Pending"
-    })
-    flash("Appointment request submitted! Waiting for doctor approval.", "success")
+        "status":           appointment_status
+    }
+
+    try:
+        appointments_col.insert_one(appointment)
+    except PyMongoError:
+        if slot_id:
+            doctor_slots_col.update_one(
+                {"_id": ObjectId(slot_id), "status": "booked"},
+                {"$set": {"status": "free"}}
+            )
+        flash("The appointment could not be booked. Please try again.", "error")
+        return redirect(url_for("user_dashboard"))
+
+    if slot_id:
+        flash("Doctor appointment booked successfully.", "success")
+    else:
+        flash("Appointment request submitted! Waiting for doctor approval.", "success")
+    return redirect(url_for("user_dashboard"))
+
+@app.route("/book_therapist_slot", methods=["POST"])
+def book_therapist_slot():
+    if session.get("role") != "user":
+        return redirect(url_for("login"))
+
+    patient_id = session.get("user_id", "")
+    slot_id = request.form.get("slot_id", "").strip()
+    symptom = request.form.get("symptom", "").strip()
+    phone_number = request.form.get("phone_number", "").strip()
+    address = request.form.get("address", "").strip()
+    if not ObjectId.is_valid(patient_id) or not ObjectId.is_valid(slot_id):
+        flash("Please select a valid therapist slot.", "error")
+        return redirect(url_for("user_dashboard"))
+    if not all((symptom, phone_number, address)):
+        flash("Symptom, phone number, and address are required.", "error")
+        return redirect(url_for("user_dashboard"))
+
+    patient = users_col.find_one({"_id": ObjectId(patient_id)})
+    if not patient:
+        abort(404)
+
+    slot = therapist_slots_col.find_one_and_update(
+        {
+            "_id": ObjectId(slot_id),
+            "status": "Available"
+        },
+        {"$set": {"status": "Booked"}},
+        return_document=False
+    )
+    if not slot:
+        flash("That therapist slot is no longer available.", "error")
+        return redirect(url_for("user_dashboard"))
+
+    therapist = therapists_col.find_one({"_id": ObjectId(slot["therapist_id"])})
+    if not therapist:
+        therapist_slots_col.update_one(
+            {"_id": ObjectId(slot_id), "status": "Booked"},
+            {"$set": {"status": "Available"}}
+        )
+        abort(404)
+
+    try:
+        appointment = {
+            "patient_id": patient_id,
+            "patient_name": patient.get("name", ""),
+            "symptom": symptom,
+            "phone_number": phone_number,
+            "address": address,
+            "therapist_slot_id": str(slot["_id"]),
+            "therapist_id": slot["therapist_id"],
+            "therapist_name": therapist.get("name", slot.get("therapist_name", "")),
+            "therapy_type": therapist.get("therapy_type", ""),
+            "appointment_date": slot["date"],
+            "appointment_time": f'{slot["start_time"]}-{slot["end_time"]}',
+            "diagnosis": "",
+            "medicine": "",
+            "doctor_name": "",
+            "doctor_notes": "",
+            "therapy_notes": "",
+            "recovery_status": "",
+            "status": "Therapy Recommended"
+        }
+        appointments_col.insert_one(appointment)
+    except PyMongoError:
+        therapist_slots_col.update_one(
+            {"_id": ObjectId(slot_id), "status": "Booked"},
+            {"$set": {"status": "Available"}}
+        )
+        flash("The therapist slot could not be booked. Please try again.", "error")
+        return redirect(url_for("user_dashboard"))
+
+    flash("Therapy slot booked successfully.", "success")
     return redirect(url_for("user_dashboard"))
 
 # ═══════════════════════════════════════════════
@@ -476,6 +625,74 @@ def delete_slot(slot_id):
     flash("Slot removed.", "success")
     return redirect(url_for("doctor_dashboard"))
 
+# ── Therapist availability management (separate from doctor slots) ──
+@app.route("/add_therapist_slot", methods=["POST"])
+def add_therapist_slot():
+    if session.get("role") != "therapist":
+        return redirect(url_for("login"))
+
+    slot_date = request.form.get("slot_date", "").strip()
+    start_time = request.form.get("start_time", "").strip()
+    end_time = request.form.get("end_time", "").strip()
+    if not slot_date or not start_time or not end_time:
+        flash("Date, start time, and end time are required.", "error")
+        return redirect(url_for("therapist_dashboard"))
+
+    try:
+        selected_date = datetime.strptime(slot_date, "%Y-%m-%d").date()
+        start = datetime.strptime(start_time, "%H:%M").time()
+        end = datetime.strptime(end_time, "%H:%M").time()
+    except ValueError:
+        flash("Please enter a valid date and time.", "error")
+        return redirect(url_for("therapist_dashboard"))
+
+    if selected_date < date.today():
+        flash("You cannot add availability in the past.", "error")
+        return redirect(url_for("therapist_dashboard"))
+    if start >= end:
+        flash("End time must be after start time.", "error")
+        return redirect(url_for("therapist_dashboard"))
+
+    therapist_id = session["user_id"]
+    overlapping = therapist_slots_col.find_one({
+        "therapist_id": therapist_id,
+        "date": slot_date,
+        "start_time": {"$lt": end_time},
+        "end_time": {"$gt": start_time}
+    })
+    if overlapping:
+        flash("This time overlaps an existing availability slot.", "error")
+        return redirect(url_for("therapist_dashboard"))
+
+    try:
+        therapist_slots_col.insert_one({
+            "therapist_id": therapist_id,
+            "therapist_name": session["name"],
+            "date": slot_date,
+            "start_time": start_time,
+            "end_time": end_time,
+            "status": "Available"
+        })
+        flash("Availability slot added successfully.", "success")
+    except DuplicateKeyError:
+        flash("That availability slot already exists.", "error")
+    return redirect(url_for("therapist_dashboard"))
+
+@app.route("/delete_therapist_slot/<string:slot_id>", methods=["POST"])
+def delete_therapist_slot(slot_id):
+    if session.get("role") != "therapist":
+        return redirect(url_for("login"))
+    result = therapist_slots_col.delete_one({
+        "_id": _object_id(slot_id),
+        "therapist_id": session["user_id"],
+        "status": "Available"
+    })
+    if result.deleted_count == 1:
+        flash("Availability slot removed.", "success")
+    else:
+        flash("Only your available, unbooked slots can be removed.", "error")
+    return redirect(url_for("therapist_dashboard"))
+
 # ── Pain level → recommended sessions helper ──
 # Ranges: mild 1-3, moderate 4-6, severe 7-10
 SESSION_MAP    = {"mild": 2, "moderate": 5, "severe": 8}
@@ -508,6 +725,12 @@ def therapist_dashboard():
     completed  = to_list(appointments_col.find(
         {"therapist_id": t_id, "status": "Completed"}
     ))
+    therapist_slots = to_list(
+        therapist_slots_col.find({"therapist_id": t_id}).sort([
+            ("date", ASCENDING),
+            ("start_time", ASCENDING)
+        ])
+    )
 
     # Build a lookup: appt_id → therapy_session doc
     all_appt_ids = [a["id"] for a in assigned + in_therapy + completed]
@@ -532,6 +755,7 @@ def therapist_dashboard():
         assigned=assigned,
         in_therapy=in_therapy,
         completed=completed,
+        therapist_slots=therapist_slots,
         sessions_map=sessions_map,
         session_map_json=sm_json,
         therapy_types=THERAPY_TYPES,
