@@ -3,257 +3,693 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AyurCare – Loading</title>
+  <title>AyurCare | Holistic Ayurvedic Wellness</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --forest: #17382a;
+      --forest-deep: #10291e;
+      --sage: #91a58e;
+      --ivory: #f8f5e9;
+      --cream: #fffdf7;
+      --gold: #cbb875;
+      --gold-light: #decf99;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
       min-height: 100vh;
+      font-family: "DM Sans", "Segoe UI", sans-serif;
+      color: var(--forest);
+      background: var(--ivory);
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .cover {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 78% 18%, rgba(203,184,117,0.12), transparent 24%),
+        linear-gradient(135deg, #f9f7ed 0%, #f5f1df 100%);
+    }
+
+    .cover-nav {
+      width: min(1180px, calc(100% - 48px));
+      height: 82px;
+      margin: 0 auto;
       display: flex;
       align-items: center;
-      justify-content: center;
-      background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 45%, #52b788 100%);
-      font-family: 'Segoe UI', sans-serif;
-      overflow: hidden;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(23,56,42,0.10);
     }
 
-    /* ── Particle dots in background ── */
-    .particles {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-    }
-    .particle {
-      position: absolute;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.12);
-      animation: float linear infinite;
-    }
-
-    @keyframes float {
-      0%   { transform: translateY(110vh) scale(0); opacity: 0; }
-      10%  { opacity: 1; }
-      90%  { opacity: 0.6; }
-      100% { transform: translateY(-10vh) scale(1); opacity: 0; }
-    }
-
-    /* ── Main splash card ── */
-    .splash-card {
-      position: relative;
-      z-index: 10;
-      text-align: center;
-      padding: 3rem 2.5rem;
-      animation: cardIn 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-    }
-
-    @keyframes cardIn {
-      from { opacity: 0; transform: scale(0.7) translateY(30px); }
-      to   { opacity: 1; transform: scale(1) translateY(0); }
-    }
-
-    /* ── Logo circle ── */
-    .logo-circle {
-      width: 110px;
-      height: 110px;
-      background: rgba(255,255,255,0.15);
-      border: 3px solid rgba(255,255,255,0.4);
-      border-radius: 50%;
+    .brand {
       display: flex;
       align-items: center;
-      justify-content: center;
-      margin: 0 auto 1.5rem;
-      font-size: 3.2rem;
-      backdrop-filter: blur(8px);
-      animation: pulse 2s ease-in-out infinite;
-      box-shadow: 0 0 0 0 rgba(82,183,136,0.6);
+      gap: 11px;
     }
 
-    @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(82,183,136,0.5); }
-      50%       { box-shadow: 0 0 0 18px rgba(82,183,136,0); }
-    }
-
-    /* ── App name ── */
-    .app-name {
-      font-size: 3rem;
-      font-weight: 800;
-      color: #fff;
-      letter-spacing: 2px;
-      text-shadow: 0 2px 12px rgba(0,0,0,0.25);
-      animation: slideUp 0.7s 0.3s both;
-    }
-
-    .app-name span {
-      color: #b7e4c7;
-    }
-
-    /* ── Tagline ── */
-    .tagline {
-      font-size: 1.05rem;
-      color: rgba(255,255,255,0.82);
-      margin-top: 0.5rem;
-      letter-spacing: 0.5px;
-      animation: slideUp 0.7s 0.5s both;
-    }
-
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(20px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    /* ── Divider line ── */
-    .divider {
-      width: 60px;
-      height: 3px;
-      background: linear-gradient(90deg, transparent, #b7e4c7, transparent);
-      margin: 1.2rem auto;
-      border-radius: 2px;
-      animation: slideUp 0.7s 0.6s both;
-    }
-
-    /* ── Feature pills ── */
-    .features {
-      display: flex;
-      gap: 0.6rem;
-      justify-content: center;
-      flex-wrap: wrap;
-      margin-bottom: 2rem;
-      animation: slideUp 0.7s 0.7s both;
-    }
-
-    .feature-pill {
-      background: rgba(255,255,255,0.15);
-      border: 1px solid rgba(255,255,255,0.3);
-      color: #fff;
-      padding: 0.3rem 0.85rem;
-      border-radius: 20px;
-      font-size: 0.78rem;
-      backdrop-filter: blur(4px);
-    }
-
-    /* ── Spinner ── */
-    .spinner-wrap {
-      animation: slideUp 0.7s 0.9s both;
-    }
-
-    .spinner {
+    .brand-mark {
       width: 44px;
       height: 44px;
-      border: 4px solid rgba(255,255,255,0.2);
-      border-top-color: #b7e4c7;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(23,56,42,0.16);
       border-radius: 50%;
-      margin: 0 auto 0.9rem;
-      animation: spin 0.9s linear infinite;
+      background: rgba(255,255,255,0.64);
+      box-shadow: 0 8px 22px rgba(23,56,42,0.08);
+      font-size: 1.25rem;
     }
 
-    @keyframes spin {
-      to { transform: rotate(360deg); }
+    .brand-name {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
     }
 
-    .loading-text {
-      color: rgba(255,255,255,0.7);
-      font-size: 0.88rem;
-      letter-spacing: 1px;
+    .brand-name strong {
+      font-family: "Marcellus", Georgia, serif;
+      font-size: 1.28rem;
+      font-weight: 400;
+      letter-spacing: 0.3px;
     }
 
-    /* ── Progress bar ── */
-    .progress-bar-wrap {
-      width: 220px;
-      height: 4px;
-      background: rgba(255,255,255,0.2);
-      border-radius: 2px;
-      margin: 0.75rem auto 0;
+    .brand-name small {
+      margin-top: 5px;
+      color: #7a886f;
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+    }
+
+    .nav-links,
+    .nav-actions {
+      display: flex;
+      align-items: center;
+    }
+
+    .nav-links {
+      gap: 28px;
+      margin-left: auto;
+      margin-right: 34px;
+    }
+
+    .nav-links a {
+      position: relative;
+      color: #4d6255;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: -8px;
+      width: 100%;
+      height: 1px;
+      background: var(--gold);
+      transform: scaleX(0);
+      transition: transform 0.2s ease;
+    }
+
+    .nav-links a:hover::after {
+      transform: scaleX(1);
+    }
+
+    .nav-actions {
+      gap: 10px;
+    }
+
+    .nav-login,
+    .nav-start {
+      height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .nav-login {
+      padding: 0 16px;
+      border: 1px solid rgba(23,56,42,0.18);
+    }
+
+    .nav-start {
+      padding: 0 18px;
+      color: #fff;
+      background: var(--forest);
+      box-shadow: 0 10px 24px rgba(23,56,42,0.12);
+    }
+
+    .menu-toggle {
+      display: none;
+    }
+
+    .cover-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .hero {
+      width: min(1180px, calc(100% - 48px));
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      align-items: center;
+      gap: 56px;
+      padding: 44px 0 54px;
+    }
+
+    .hero-copy {
+      position: relative;
+      z-index: 3;
+      max-width: 610px;
+      animation: rise 0.75s ease-out both;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #9a7b3f;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 42px;
+      height: 1px;
+      background: var(--gold);
+    }
+
+    h1 {
+      max-width: 620px;
+      margin-top: 18px;
+      font-family: "Marcellus", Georgia, serif;
+      font-size: clamp(3.5rem, 6vw, 6.3rem);
+      line-height: 0.98;
+      font-weight: 400;
+      letter-spacing: -4px;
+    }
+
+    h1 em {
+      display: block;
+      color: #71886c;
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    .hero-copy p {
+      max-width: 520px;
+      margin-top: 24px;
+      color: #627066;
+      font-size: 1.02rem;
+      line-height: 1.78;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 30px;
+    }
+
+    .primary-action,
+    .secondary-action {
+      height: 52px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .primary-action {
+      gap: 16px;
+      padding: 0 25px;
+      color: #fff;
+      background: var(--forest);
+      box-shadow: 0 15px 32px rgba(23,56,42,0.16);
+    }
+
+    .primary-action span {
+      color: var(--gold-light);
+      font-size: 1.05rem;
+    }
+
+    .secondary-action {
+      padding: 0 23px;
+      border: 1px solid rgba(23,56,42,0.18);
+      color: var(--forest);
+      background: rgba(255,255,255,0.38);
+    }
+
+    .primary-action:hover,
+    .secondary-action:hover {
+      transform: translateY(-2px);
+    }
+
+    .trust-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 30px;
+      color: #69776c;
+      font-size: 0.76rem;
+    }
+
+    .trust-seal {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(203,184,117,0.56);
+      border-radius: 50%;
+      color: #9a7b3f;
+      background: rgba(255,255,255,0.55);
+    }
+
+    .hero-visual {
+      position: relative;
+      min-height: 590px;
+      animation: rise 0.85s 0.12s ease-out both;
+    }
+
+    .visual-frame {
+      position: absolute;
+      right: 2%;
+      bottom: 0;
+      width: min(470px, 82%);
+      height: 560px;
       overflow: hidden;
+      border: 10px solid rgba(255,255,255,0.72);
+      border-bottom: 0;
+      border-radius: 240px 240px 20px 20px;
+      background: #dce5d5;
+      box-shadow: 0 26px 60px rgba(23,56,42,0.16);
     }
 
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #52b788, #b7e4c7);
-      border-radius: 2px;
-      animation: fillBar 2.8s ease-in-out forwards;
-    }
-
-    @keyframes fillBar {
-      0%   { width: 0%; }
-      60%  { width: 75%; }
-      100% { width: 100%; }
-    }
-
-    /* ── Fade-out overlay ── */
-    .fade-overlay {
-      position: fixed;
+    .visual-frame::after {
+      content: "";
+      position: absolute;
       inset: 0;
-      background: #1b4332;
-      opacity: 0;
-      pointer-events: none;
-      z-index: 999;
-      transition: opacity 0.5s ease;
+      background: linear-gradient(180deg, transparent 55%, rgba(23,56,42,0.22));
     }
 
-    .fade-overlay.active {
-      opacity: 1;
-      pointer-events: all;
+    .visual-frame img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      filter: saturate(0.82) contrast(1.03);
+    }
+
+    .wellness-note {
+      position: absolute;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 190px;
+      padding: 13px 16px;
+      border: 1px solid rgba(255,255,255,0.82);
+      border-radius: 12px;
+      background: rgba(255,253,247,0.92);
+      box-shadow: 0 16px 38px rgba(23,56,42,0.14);
+      backdrop-filter: blur(8px);
+    }
+
+    .note-top {
+      top: 92px;
+      right: -10px;
+    }
+
+    .note-bottom {
+      bottom: 72px;
+      left: -5px;
+    }
+
+    .note-icon {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #edf1e5;
+      font-size: 0.9rem;
+    }
+
+    .wellness-note strong,
+    .wellness-note small {
+      display: block;
+    }
+
+    .wellness-note strong {
+      font-size: 0.74rem;
+    }
+
+    .wellness-note small {
+      margin-top: 3px;
+      color: #7b887d;
+      font-size: 0.64rem;
+    }
+
+    .botanical {
+      position: absolute;
+      z-index: 1;
+      width: 170px;
+      height: 170px;
+      border: 1px solid rgba(203,184,117,0.24);
+      border-radius: 100% 0 100% 0;
+    }
+
+    .botanical-left {
+      left: -110px;
+      bottom: 20px;
+      transform: rotate(25deg);
+    }
+
+    .botanical-right {
+      right: 38%;
+      top: 44px;
+      transform: rotate(205deg) scale(0.55);
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-copy,
+      .hero-visual {
+        animation: none;
+      }
+    }
+
+    @media (max-width: 980px) {
+      .nav-links { display: none; }
+
+      .menu-toggle {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        margin-left: auto;
+        margin-right: 8px;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(23,56,42,0.06);
+        cursor: pointer;
+      }
+
+      .menu-toggle span {
+        width: 17px;
+        height: 1px;
+        background: var(--forest);
+      }
+
+      .nav-links.open {
+        position: absolute;
+        top: 72px;
+        left: 24px;
+        right: 24px;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        margin: 0;
+        padding: 8px;
+        border: 1px solid rgba(23,56,42,0.10);
+        border-radius: 12px;
+        background: var(--cream);
+        box-shadow: 0 18px 40px rgba(23,56,42,0.12);
+      }
+
+      .nav-links.open a {
+        padding: 12px;
+      }
+
+      .hero {
+        grid-template-columns: 1fr 0.82fr;
+        gap: 20px;
+      }
+
+      h1 {
+        font-size: 4.1rem;
+        letter-spacing: -3px;
+      }
+
+      .hero-visual {
+        min-height: 520px;
+      }
+
+      .visual-frame {
+        width: 340px;
+        height: 500px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .cover-nav,
+      .hero {
+        width: calc(100% - 32px);
+      }
+
+      .cover-nav {
+        height: 72px;
+      }
+
+      .brand-name small,
+      .nav-login {
+        display: none;
+      }
+
+      .nav-start {
+        height: 38px;
+        padding: 0 14px;
+      }
+
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 54px 0 44px;
+      }
+
+      h1 {
+        max-width: 540px;
+        font-size: clamp(3.2rem, 13vw, 4.7rem);
+        letter-spacing: -2.5px;
+      }
+
+      .hero-copy p {
+        font-size: 0.96rem;
+      }
+
+      .hero-visual {
+        min-height: 410px;
+        margin-top: 10px;
+      }
+
+      .visual-frame {
+        right: 50%;
+        width: min(360px, 82%);
+        height: 400px;
+        transform: translateX(50%);
+      }
+
+      .note-top {
+        right: 2%;
+        top: 58px;
+      }
+
+      .note-bottom {
+        left: 2%;
+        bottom: 38px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .brand-mark {
+        width: 38px;
+        height: 38px;
+      }
+
+      .brand-name strong {
+        font-size: 1.08rem;
+      }
+
+      .nav-start {
+        display: none;
+      }
+
+      .hero {
+        padding-top: 44px;
+      }
+
+      h1 {
+        font-size: clamp(2.8rem, 14vw, 3.7rem);
+      }
+
+      .hero-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .primary-action,
+      .secondary-action {
+        width: 100%;
+      }
+
+      .trust-line {
+        align-items: flex-start;
+      }
+
+      .hero-visual {
+        min-height: 350px;
+      }
+
+      .visual-frame {
+        height: 340px;
+      }
+
+      .wellness-note {
+        min-width: 150px;
+        padding: 10px 12px;
+      }
     }
   </style>
 </head>
 <body>
+  <div class="cover">
+    <nav class="cover-nav" aria-label="Primary navigation">
+      <a class="brand" href="/" aria-label="AyurCare home">
+        <span class="brand-mark" aria-hidden="true">🌿</span>
+        <span class="brand-name">
+          <strong>AyurCare</strong>
+          <small>Holistic Wellness</small>
+        </span>
+      </a>
 
-  <!-- Background particles -->
-  <div class="particles" id="particles"></div>
+      <button class="menu-toggle" type="button" aria-label="Toggle navigation"
+              aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
 
-  <!-- Fade-out overlay -->
-  <div class="fade-overlay" id="fadeOverlay"></div>
-
-  <!-- Main splash content -->
-  <div class="splash-card">
-
-    <div class="logo-circle">🌿</div>
-
-    <div class="app-name">Ayur<span>Care</span></div>
-    <div class="tagline">Your Personalized Ayurvedic Therapy</div>
-
-    <div class="divider"></div>
-
-    <div class="features">
-      <span class="feature-pill">🩺 Smart Diagnosis</span>
-      <span class="feature-pill">💆 Therapy Plans</span>
-      <span class="feature-pill">📅 Easy Booking</span>
-      <span class="feature-pill">🤖 AI Assessment</span>
-    </div>
-
-    <div class="spinner-wrap">
-      <div class="spinner"></div>
-      <div class="loading-text">LOADING</div>
-      <div class="progress-bar-wrap">
-        <div class="progress-bar-fill"></div>
+      <div class="nav-links" id="coverNavigation">
+        <a href="/">Home</a>
+        <a href="/home#about">About</a>
+        <a href="/home#services">Services</a>
+        <a href="/home#contact">Contact</a>
       </div>
-    </div>
 
+      <div class="nav-actions">
+        <a class="nav-login" href="/login">Login</a>
+        <a class="nav-start" href="/register">Get Started</a>
+      </div>
+    </nav>
+
+    <main class="cover-main">
+      <section class="hero">
+        <div class="botanical botanical-left" aria-hidden="true"></div>
+        <div class="botanical botanical-right" aria-hidden="true"></div>
+
+        <div class="hero-copy">
+          <div class="eyebrow">Ancient wisdom. Personal care.</div>
+          <h1>Rediscover Wellness Through <em>Ayurveda</em></h1>
+          <p>
+            Your journey towards holistic wellness begins here. Discover Ayurvedic doctors,
+            therapies and personalized recommendations tailored to your wellbeing.
+          </p>
+          <div class="hero-actions">
+            <a class="primary-action" href="/register">
+              Get Started <span aria-hidden="true">→</span>
+            </a>
+            <a class="secondary-action" href="/home#services">Explore Therapies</a>
+          </div>
+          <div class="trust-line">
+            <span class="trust-seal" aria-hidden="true">✦</span>
+            <span>Thoughtful care inspired by Ayurvedic tradition</span>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-label="Ayurvedic herbs and natural wellness">
+          <div class="visual-frame">
+            <img
+              src="https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?auto=format&amp;fit=crop&amp;w=900&amp;q=88"
+              alt="Natural Ayurvedic herbs and wellness oils"
+            >
+          </div>
+          <div class="wellness-note note-top">
+            <span class="note-icon" aria-hidden="true">🌿</span>
+            <div>
+              <strong>Natural Healing</strong>
+              <small>Rooted in tradition</small>
+            </div>
+          </div>
+          <div class="wellness-note note-bottom">
+            <span class="note-icon" aria-hidden="true">✦</span>
+            <div>
+              <strong>Personalized Care</strong>
+              <small>For your unique needs</small>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
 
   <script>
-    // ── Generate floating particles ──
-    const container = document.getElementById('particles');
-    for (let i = 0; i < 22; i++) {
-      const p = document.createElement('div');
-      p.className = 'particle';
-      const size = Math.random() * 18 + 6;
-      p.style.cssText = `
-        width:${size}px; height:${size}px;
-        left:${Math.random() * 100}%;
-        animation-duration:${Math.random() * 8 + 6}s;
-        animation-delay:${Math.random() * 4}s;
-      `;
-      container.appendChild(p);
-    }
+    const menuToggle = document.querySelector(".menu-toggle");
+    const navigation = document.getElementById("coverNavigation");
 
-    // ── Auto-redirect after 3 seconds ──
-    setTimeout(() => {
-      document.getElementById('fadeOverlay').classList.add('active');
-      setTimeout(() => { window.location.href = '/login'; }, 500);
-    }, 3000);
+    if (menuToggle && navigation) {
+      menuToggle.addEventListener("click", () => {
+        const isOpen = navigation.classList.toggle("open");
+        menuToggle.setAttribute("aria-expanded", String(isOpen));
+      });
+
+      navigation.querySelectorAll("a").forEach(link => {
+        link.addEventListener("click", () => {
+          navigation.classList.remove("open");
+          menuToggle.setAttribute("aria-expanded", "false");
+        });
+      });
+    }
   </script>
 </body>
 </html>
